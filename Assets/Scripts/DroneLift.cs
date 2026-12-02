@@ -1,36 +1,22 @@
-using UnityEngine; // Подключает модуль Unity или C#.
-using UnityEngine.InputSystem; // Подключает модуль Unity или C#.
-// Пустая строка для удобства чтения.
-namespace SimulationCourse // Объявляет пространство имён проекта.
-{ // Начинает блок кода.
-    [RequireComponent(typeof(Rigidbody))] // Указывает обязательный компонент объекта.
-    public sealed class DroneLift : MonoBehaviour // Объявляет класс компонента.
-    { // Начинает блок кода.
-        [SerializeField, Min(0f)] private float climbAcceleration = 12f; // Задаёт настройку компонента в Unity.
-        [SerializeField, Min(0f)] private float verticalDamping = 4f; // Задаёт настройку компонента в Unity.
-        [SerializeField, Min(0f)] private float maxVerticalSpeed = 5f; // Задаёт настройку компонента в Unity.
-// Пустая строка для удобства чтения.
-        private Rigidbody _body; // Выполняет действие текущей строки.
-// Пустая строка для удобства чтения.
-        private void Awake() => _body = GetComponent<Rigidbody>(); // Вызывается при создании компонента.
-// Пустая строка для удобства чтения.
-        private void FixedUpdate() // Обрабатывает кадр, физику или интерфейс.
-        { // Начинает блок кода.
-            float climb = 0f; // Выполняет действие текущей строки.
-            if (Keyboard.current != null) // Проверяет условие перед действием.
-            { // Начинает блок кода.
-                if (Keyboard.current.spaceKey.isPressed) climb += 1f; // Проверяет условие перед действием.
-                if (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.cKey.isPressed) climb -= 1f; // Проверяет условие перед действием.
-            } // Завершает блок кода.
-// Пустая строка для удобства чтения.
-            float verticalSpeed = Vector3.Dot(_body.linearVelocity, Vector3.up); // Выполняет действие текущей строки.
-            float hoverCorrection = -verticalSpeed * verticalDamping; // Выполняет действие текущей строки.
-            float acceleration = Physics.gravity.magnitude + hoverCorrection + climb * climbAcceleration; // Выполняет действие текущей строки.
-            acceleration = Mathf.Clamp(acceleration, 0f, Physics.gravity.magnitude + climbAcceleration); // Выполняет действие текущей строки.
-            if (Mathf.Abs(verticalSpeed) > maxVerticalSpeed && Mathf.Sign(acceleration - Physics.gravity.magnitude) == Mathf.Sign(verticalSpeed)) // Проверяет условие перед действием.
-                acceleration = Physics.gravity.magnitude; // Выполняет действие текущей строки.
-// Пустая строка для удобства чтения.
-            _body.AddForce(transform.up * acceleration, ForceMode.Acceleration); // Выполняет действие текущей строки.
-        } // Завершает блок кода.
-    } // Завершает блок кода.
-} // Завершает блок кода.
+using UnityEngine; // Подключает типы Unity для физики и компонентов.
+using UnityEngine.InputSystem; // Даёт доступ к чтению клавиатуры через новую систему ввода.
+
+namespace SimulationCourse // Группирует скрипты курса в одном пространстве имён.
+{ // Начинает объявление пространства имён.
+    [RequireComponent(typeof(Rigidbody))] // Требует Rigidbody для применения сил к дрону.
+    public sealed class DroneLift : MonoBehaviour // Объявляет компонент тяги дрона.
+    { // Начинает тело компонента.
+        [SerializeField, Min(0f)] private float climbAcceleration = 7f; // Задаёт дополнительное ускорение набора или снижения высоты.
+        private Rigidbody _body; // Хранит физическое тело дрона.
+        private void Awake() => _body = GetComponent<Rigidbody>(); // Получает Rigidbody при запуске компонента.
+        private void FixedUpdate() // Выполняется с частотой физического движка.
+        { // Начинает расчёт тяги.
+            Keyboard keyboard = Keyboard.current; // Получает текущую клавиатуру.
+            float climb = 0f; // По умолчанию не меняет тягу по высоте.
+            if (keyboard != null && keyboard.spaceKey.isPressed) climb += 1f; // Увеличивает газ при удержании пробела.
+            if (keyboard != null && keyboard.leftCtrlKey.isPressed) climb -= 1f; // Уменьшает газ при удержании левого Ctrl.
+            float acceleration = Mathf.Max(0f, -Physics.gravity.y + climb * climbAcceleration); // Компенсирует гравитацию и не допускает отрицательную тягу.
+            _body.AddRelativeForce(Vector3.up * acceleration, ForceMode.Acceleration); // Прикладывает тягу вверх относительно корпуса дрона.
+        } // Завершает расчёт тяги.
+    } // Завершает компонент тяги.
+} // Завершает пространство имён.
